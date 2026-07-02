@@ -1,0 +1,5 @@
+# System Architecture
+
+The platform is a monorepo with three deployable services and shared packages. `apps/api` is the REST-first Express service that owns authentication, RBAC enforcement, audit logging, institution administration, transaction ingestion, rule enforcement, fraud alerts, CRM complaints, settlements, compliance reports, dashboards, and ML service integration. `apps/web` is the Next.js operational interface for institution staff, regulators, fraud analysts, compliance officers, settlement officers, ML engineers, customers, and public reporters. `apps/ml-service` is an independent Python FastAPI service for historical data validation, feature engineering, training, model registry, scoring, drift monitoring, explainability structure, and feedback loops.
+
+Shared packages contain cross-service types, validation schemas, configuration helpers, and a domain engine used by local tests. Prisma defines the MySQL persistence contract. Docker Compose wires MySQL, API, web, and ML service with health checks.

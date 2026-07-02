@@ -1,0 +1,32 @@
+REQUIRED_TRAINING_COLUMNS = [
+    "transaction_id",
+    "transaction_time",
+    "transaction_type",
+    "channel",
+    "amount",
+    "currency",
+    "sender_wallet_id",
+    "sender_phone_hash",
+    "receiver_wallet_id",
+    "receiver_phone_hash",
+    "agent_id",
+    "merchant_id",
+    "device_id",
+    "sim_id",
+    "location_region",
+    "location_district",
+    "location_latitude",
+    "location_longitude",
+    "transaction_status",
+    "balance_before",
+    "balance_after",
+    "fees",
+    "commission",
+    "is_fraud",
+    "fraud_type",
+    "fraud_confirmed_at",
+    "case_id",
+]
+
+VALID_STATUSES = {"SUCCESS", "FAILED", "PENDING", "REVERSED", "CANCELLED"}
+VALID_CHANNELS = {"USSD", "APP", "API", "AGENT", "MERCHANT", "ATM", "WEB", "POS"}

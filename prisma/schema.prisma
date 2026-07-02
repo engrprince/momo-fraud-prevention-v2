@@ -1,0 +1,740 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Institution {
+  id                String            @id @default(cuid())
+  name              String
+  institutionType   InstitutionType
+  licenseNumber     String?
+  regulatorStatus   RegulatorStatus   @default(PENDING)
+  country           String            @default("GH")
+  contactEmail      String?
+  contactPhone      String?
+  status            InstitutionStatus @default(ACTIVE)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  users             User[]
+  transactions      Transaction[]
+  complaints        Complaint[]
+  settlements       Settlement[]
+  complianceReports ComplianceReport[]
+  fraudAlerts       FraudAlert[]
+  regulatorRules    RegulatorRule[]
+  ruleHits          RuleHit[]
+
+  @@index([institutionType])
+  @@index([regulatorStatus])
+  @@index([status])
+}
+
+model User {
+  id                  String       @id @default(cuid())
+  institutionId       String?
+  email               String       @unique
+  phone               String?
+  passwordHash        String
+  firstName           String
+  lastName            String
+  role                UserRole
+  status              UserStatus   @default(ACTIVE)
+  lastLoginAt         DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  institution         Institution? @relation(fields: [institutionId], references: [id])
+  assignedCases       Complaint[]  @relation("AssignedCases")
+  createdRules        RegulatorRule[] @relation("CreatedRules")
+  approvedRules       RegulatorRule[] @relation("ApprovedRules")
+  createdReports      ComplianceReport[] @relation("CreatedReports")
+  trainedModels       MlModel[]    @relation("TrainedModels")
+  uploadedEvidence    Evidence[]   @relation("UploadedEvidence")
+  caseNotes           CaseNote[]   @relation("AuthoredCaseNotes")
+  communications      CommunicationLog[] @relation("SentCommunications")
+  auditLogs           AuditLog[]
+  refreshTokens       RefreshToken[]
+
+  @@index([institutionId])
+  @@index([role])
+  @@index([status])
+}
+
+model RefreshToken {
+  id          String    @id @default(cuid())
+  userId      String
+  tokenHash   String    @unique
+  revokedAt   DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Transaction {
+  id                           String              @id @default(cuid())
+  institutionId                String
+  providerTransactionReference String?
+  transactionType              TransactionType
+  channel                      TransactionChannel
+  amount                       Decimal             @db.Decimal(18, 2)
+  currency                     String              @default("GHS")
+  senderWalletId               String?
+  senderPhoneHash              String?
+  senderAccountReference       String?
+  receiverWalletId             String?
+  receiverPhoneHash            String?
+  receiverAccountReference     String?
+  agentId                      String?
+  merchantId                   String?
+  deviceId                     String?
+  simId                        String?
+  ipAddressHash                String?
+  locationLatitude             Decimal?            @db.Decimal(10, 7)
+  locationLongitude            Decimal?            @db.Decimal(10, 7)
+  locationRegion               String?
+  locationDistrict             String?
+  transactionStatus            TransactionStatus
+  failureReason                String?
+  transactionTime              DateTime
+  settlementTime               DateTime?
+  balanceBefore                Decimal?            @db.Decimal(18, 2)
+  balanceAfter                 Decimal?            @db.Decimal(18, 2)
+  fees                         Decimal?            @db.Decimal(18, 2)
+  commission                   Decimal?            @db.Decimal(18, 2)
+  riskScore                    Decimal?            @db.Decimal(6, 4)
+  mlScore                      Decimal?            @db.Decimal(6, 4)
+  ruleScore                    Decimal?            @db.Decimal(6, 4)
+  finalRiskLevel               RiskLevel?
+  isFlagged                    Boolean             @default(false)
+  flagReason                   String?
+  legalHold                    Boolean             @default(false)
+  createdAt                    DateTime            @default(now())
+  updatedAt                    DateTime            @updatedAt
+
+  institution                  Institution         @relation(fields: [institutionId], references: [id])
+  fraudAlerts                  FraudAlert[]
+  complaints                   Complaint[]
+  ruleHits                     RuleHit[]
+  mlScores                     MlScore[]
+
+  @@index([institutionId])
+  @@index([transactionTime])
+  @@index([senderWalletId])
+  @@index([receiverWalletId])
+  @@index([agentId])
+  @@index([merchantId])
+  @@index([deviceId])
+  @@index([simId])
+  @@index([isFlagged])
+  @@index([finalRiskLevel])
+  @@index([providerTransactionReference])
+}
+
+model FraudAlert {
+  id                  String             @id @default(cuid())
+  institutionId       String
+  transactionId       String?
+  alertType           FraudTypology
+  source              AlertSource
+  severity            RiskLevel
+  status              AlertStatus        @default(OPEN)
+  title               String
+  description         String?
+  mlScore             Decimal?           @db.Decimal(6, 4)
+  ruleScore           Decimal?           @db.Decimal(6, 4)
+  finalScore          Decimal?           @db.Decimal(6, 4)
+  recommendedAction   RecommendedAction?
+  assignedToId        String?
+  resolvedAt          DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  institution         Institution        @relation(fields: [institutionId], references: [id])
+  transaction         Transaction?       @relation(fields: [transactionId], references: [id])
+  complaints          Complaint[]
+
+  @@index([institutionId])
+  @@index([status])
+  @@index([severity])
+  @@index([createdAt])
+  @@index([transactionId])
+}
+
+model Complaint {
+  id                    String            @id @default(cuid())
+  institutionId          String?
+  transactionId          String?
+  fraudAlertId           String?
+  complaintReference     String            @unique
+  source                 ComplaintSource
+  complaintType          ComplaintType
+  reporterName           String?
+  reporterPhoneHash      String?
+  reporterEmailHash      String?
+  customerWalletId       String?
+  customerPhoneHash      String?
+  title                  String
+  description            String            @db.Text
+  amountDisputed         Decimal?          @db.Decimal(18, 2)
+  currency               String            @default("GHS")
+  status                 ComplaintStatus   @default(NEW)
+  priority               CasePriority      @default(MEDIUM)
+  assignedToId           String?
+  duplicateOfId          String?
+  slaDueAt               DateTime?
+  resolvedAt             DateTime?
+  closedAt               DateTime?
+  legalHold              Boolean           @default(false)
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+
+  institution            Institution?      @relation(fields: [institutionId], references: [id])
+  transaction            Transaction?      @relation(fields: [transactionId], references: [id])
+  fraudAlert             FraudAlert?       @relation(fields: [fraudAlertId], references: [id])
+  assignedTo             User?             @relation("AssignedCases", fields: [assignedToId], references: [id])
+  duplicateOf            Complaint?        @relation("DuplicateComplaints", fields: [duplicateOfId], references: [id])
+  duplicates             Complaint[]       @relation("DuplicateComplaints")
+  notes                  CaseNote[]
+  evidences              Evidence[]
+  settlements            Settlement[]
+  communications         CommunicationLog[]
+
+  @@index([institutionId])
+  @@index([complaintReference])
+  @@index([status])
+  @@index([complaintType])
+  @@index([createdAt])
+  @@index([transactionId])
+  @@index([fraudAlertId])
+}
+
+model Settlement {
+  id                  String           @id @default(cuid())
+  complaintId          String
+  institutionId        String?
+  settlementType       SettlementType
+  amount               Decimal          @db.Decimal(18, 2)
+  currency             String           @default("GHS")
+  status               SettlementStatus @default(PENDING_APPROVAL)
+  approvedById         String?
+  processedById        String?
+  approvedAt           DateTime?
+  processedAt          DateTime?
+  settlementReference  String?
+  notes                String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  complaint            Complaint        @relation(fields: [complaintId], references: [id])
+  institution          Institution?     @relation(fields: [institutionId], references: [id])
+
+  @@index([complaintId])
+  @@index([institutionId])
+  @@index([status])
+  @@index([settlementReference])
+}
+
+model RegulatorRule {
+  id              String      @id @default(cuid())
+  name            String
+  code            String      @unique
+  description     String?
+  ruleType        RuleType
+  scope           RuleScope
+  institutionId   String?
+  conditionsJson  Json
+  actionsJson     Json
+  severity        RiskLevel
+  status          RuleStatus  @default(DRAFT)
+  version         Int         @default(1)
+  effectiveFrom   DateTime?
+  effectiveTo     DateTime?
+  createdById     String?
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  institution     Institution? @relation(fields: [institutionId], references: [id])
+  createdBy       User?       @relation("CreatedRules", fields: [createdById], references: [id])
+  approvedBy      User?       @relation("ApprovedRules", fields: [approvedById], references: [id])
+  ruleHits        RuleHit[]
+
+  @@index([institutionId])
+  @@index([code])
+  @@index([status])
+  @@index([ruleType])
+}
+
+model RuleHit {
+  id              String        @id @default(cuid())
+  ruleId          String
+  transactionId   String?
+  institutionId   String?
+  severity        RiskLevel
+  actionTakenJson Json?
+  hitDataJson     Json?
+  createdAt       DateTime      @default(now())
+
+  rule            RegulatorRule @relation(fields: [ruleId], references: [id])
+  transaction     Transaction?  @relation(fields: [transactionId], references: [id])
+  institution     Institution?  @relation(fields: [institutionId], references: [id])
+
+  @@index([ruleId])
+  @@index([transactionId])
+  @@index([institutionId])
+  @@index([severity])
+  @@index([createdAt])
+}
+
+model ComplianceReport {
+  id                    String                 @id @default(cuid())
+  institutionId         String
+  reportType            ComplianceReportType
+  reportingPeriodStart  DateTime
+  reportingPeriodEnd    DateTime
+  status                ComplianceReportStatus @default(DRAFT)
+  generatedDataJson     Json?
+  submittedAt           DateTime?
+  reviewedAt            DateTime?
+  reviewerComment       String?
+  queryJson             Json?
+  createdById           String?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+
+  institution           Institution            @relation(fields: [institutionId], references: [id])
+  createdBy             User?                  @relation("CreatedReports", fields: [createdById], references: [id])
+
+  @@index([institutionId])
+  @@index([reportType])
+  @@index([status])
+  @@index([reportingPeriodEnd])
+}
+
+model MlModel {
+  id              String        @id @default(cuid())
+  modelName       String
+  modelVersion    String        @unique
+  modelType       String
+  status          MlModelStatus @default(TRAINED)
+  metricsJson     Json?
+  featureListJson Json?
+  artifactPath    String?
+  trainedById     String?
+  trainedAt       DateTime?
+  deployedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  trainedBy       User?         @relation("TrainedModels", fields: [trainedById], references: [id])
+
+  @@index([status])
+  @@index([modelType])
+}
+
+model MlScore {
+  id                  String             @id @default(cuid())
+  transactionId       String
+  modelVersion        String
+  mlScore             Decimal            @db.Decimal(6, 4)
+  riskLevel           RiskLevel
+  reasonsJson         Json?
+  recommendedAction   RecommendedAction?
+  scoredAt            DateTime           @default(now())
+
+  transaction         Transaction        @relation(fields: [transactionId], references: [id])
+
+  @@index([transactionId])
+  @@index([modelVersion])
+  @@index([riskLevel])
+  @@index([scoredAt])
+}
+
+model Evidence {
+  id              String    @id @default(cuid())
+  complaintId      String
+  fileName        String
+  fileType        String
+  fileUrl         String
+  description     String?
+  uploadedById    String?
+  createdAt       DateTime  @default(now())
+
+  complaint       Complaint @relation(fields: [complaintId], references: [id])
+  uploadedBy      User?     @relation("UploadedEvidence", fields: [uploadedById], references: [id])
+
+  @@index([complaintId])
+  @@index([fileType])
+}
+
+model CaseNote {
+  id              String       @id @default(cuid())
+  complaintId      String
+  authorId        String?
+  noteType        CaseNoteType @default(INTERNAL)
+  content         String       @db.Text
+  createdAt       DateTime     @default(now())
+
+  complaint       Complaint    @relation(fields: [complaintId], references: [id])
+  author          User?        @relation("AuthoredCaseNotes", fields: [authorId], references: [id])
+
+  @@index([complaintId])
+  @@index([authorId])
+}
+
+model CommunicationLog {
+  id              String                 @id @default(cuid())
+  complaintId      String
+  channel         CommunicationChannel
+  direction       CommunicationDirection
+  subject         String?
+  message         String                 @db.Text
+  sentById        String?
+  sentAt          DateTime               @default(now())
+
+  complaint       Complaint              @relation(fields: [complaintId], references: [id])
+  sentBy          User?                  @relation("SentCommunications", fields: [sentById], references: [id])
+
+  @@index([complaintId])
+  @@index([channel])
+}
+
+model AuditLog {
+  id              String    @id @default(cuid())
+  userId          String?
+  action          String
+  entityType      String
+  entityId        String?
+  institutionId   String?
+  ipAddressHash   String?
+  metadataJson    Json?
+  createdAt       DateTime  @default(now())
+
+  user            User?     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([institutionId])
+  @@index([createdAt])
+}
+
+enum InstitutionType {
+  BANK
+  EMI
+  PSP
+  REGULATOR
+  OTHER
+}
+
+enum RegulatorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum InstitutionStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  REGULATOR_ADMIN
+  REGULATOR_RULE_MANAGER
+  REGULATOR_AUDITOR
+  REGULATOR_REPORT_REVIEWER
+  FSP_ADMIN
+  FSP_COMPLIANCE_MANAGER
+  FSP_FRAUD_MANAGER
+  FSP_FRAUD_ANALYST
+  FSP_CUSTOMER_SUPPORT
+  FSP_SETTLEMENT_OFFICER
+  FSP_REPORTING_OFFICER
+  PUBLIC_REPORTER
+  CUSTOMER
+  INTERNAL_AUDITOR
+  ML_ENGINEER
+  SYSTEM_VIEWER
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+  LOCKED
+  PENDING_VERIFICATION
+}
+
+enum TransactionType {
+  CASH_IN
+  CASH_OUT
+  P2P_TRANSFER
+  MERCHANT_PAYMENT
+  BILL_PAYMENT
+  BANK_TO_WALLET
+  WALLET_TO_BANK
+  AIRTIME
+  REVERSAL
+  REFUND
+  BULK_PAYMENT
+  INTERNATIONAL_REMITTANCE
+}
+
+enum TransactionChannel {
+  USSD
+  APP
+  API
+  AGENT
+  MERCHANT
+  ATM
+  WEB
+  POS
+}
+
+enum TransactionStatus {
+  SUCCESS
+  FAILED
+  PENDING
+  REVERSED
+  CANCELLED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum FraudTypology {
+  SIM_SWAP_FRAUD
+  ACCOUNT_TAKEOVER
+  SOCIAL_ENGINEERING
+  AGENT_COLLUSION
+  MERCHANT_COLLUSION
+  CARD_OR_WALLET_LINK_ABUSE
+  MONEY_MULE_ACTIVITY
+  RAPID_CASH_OUT
+  STRUCTURING
+  VELOCITY_ABUSE
+  DEVICE_SHARING_ABUSE
+  UNUSUAL_GEOLOCATION
+  DORMANT_WALLET_REACTIVATION
+  FAILED_PIN_ATTEMPT_PATTERN
+  REVERSAL_ABUSE
+  CHARGEBACK_ABUSE
+  FAKE_COMPLAINT
+  INSIDER_FRAUD
+  UNKNOWN
+}
+
+enum AlertSource {
+  ML_MODEL
+  RULE_ENGINE
+  MANUAL
+  CUSTOMER_COMPLAINT
+  PUBLIC_REPORT
+  REGULATOR_NOTICE
+}
+
+enum AlertStatus {
+  OPEN
+  ASSIGNED
+  UNDER_REVIEW
+  ESCALATED
+  RESOLVED
+  FALSE_POSITIVE
+  CLOSED
+}
+
+enum RecommendedAction {
+  ALLOW
+  ALLOW_WITH_MONITORING
+  STEP_UP_AUTHENTICATION
+  HOLD_AND_REVIEW
+  TEMPORARY_BLOCK
+  ESCALATE_TO_FRAUD_TEAM
+  REPORT_TO_REGULATOR
+}
+
+enum ComplaintSource {
+  CUSTOMER_PORTAL
+  PUBLIC_PORTAL
+  CALL_CENTER
+  BRANCH
+  AGENT_NETWORK
+  EMAIL
+  WHATSAPP_OR_CHAT_IMPORT
+  REGULATOR_REFERRAL
+  INTERNAL_ALERT
+  LAW_ENFORCEMENT_REFERRAL
+}
+
+enum ComplaintType {
+  UNAUTHORIZED_TRANSACTION
+  FAILED_TRANSACTION_DEBITED
+  WRONG_RECIPIENT
+  AGENT_MISCONDUCT
+  MERCHANT_DISPUTE
+  SIM_SWAP_SUSPECTED
+  ACCOUNT_TAKEOVER
+  REVERSAL_REQUEST
+  DELAYED_SETTLEMENT
+  DOUBLE_DEBIT
+  CARD_WALLET_LINK_ISSUE
+  FRAUDULENT_CALL_OR_SMS
+  SOCIAL_ENGINEERING
+  OTHER
+}
+
+enum ComplaintStatus {
+  NEW
+  ACKNOWLEDGED
+  TRIAGED
+  ASSIGNED
+  UNDER_INVESTIGATION
+  AWAITING_CUSTOMER_INFO
+  AWAITING_INSTITUTION_RESPONSE
+  AWAITING_REGULATOR_REVIEW
+  RESOLUTION_PROPOSED
+  SETTLEMENT_PENDING
+  SETTLED
+  REJECTED
+  CLOSED
+  REOPENED
+  ESCALATED
+}
+
+enum CasePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum SettlementType {
+  REFUND
+  REVERSAL
+  COMPENSATION
+  FEE_WAIVER
+  GOODWILL
+  NO_FINANCIAL_SETTLEMENT
+}
+
+enum SettlementStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PROCESSING
+  PROCESSED
+  FAILED
+  CLOSED
+}
+
+enum RuleType {
+  TRANSACTION_LIMIT
+  VELOCITY_LIMIT
+  GEOGRAPHIC_RESTRICTION
+  CUSTOMER_DUE_DILIGENCE
+  KYC_LEVEL_LIMIT
+  AGENT_ACTIVITY_LIMIT
+  MERCHANT_ACTIVITY_LIMIT
+  WALLET_BALANCE_LIMIT
+  REVERSAL_LIMIT
+  REPORTING_OBLIGATION
+  BLACKLIST_SCREENING
+  WATCHLIST_SCREENING
+  AML_PATTERN
+  FRAUD_PATTERN
+  CONSUMER_PROTECTION
+  SLA_REQUIREMENT
+}
+
+enum RuleScope {
+  ALL_INSTITUTIONS
+  INSTITUTION_TYPE
+  SPECIFIC_INSTITUTION
+}
+
+enum RuleStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  ACTIVE
+  SUSPENDED
+  RETIRED
+  REJECTED
+}
+
+enum ComplianceReportType {
+  DAILY_FRAUD_SUMMARY
+  WEEKLY_FRAUD_SUMMARY
+  MONTHLY_FRAUD_SUMMARY
+  SUSPICIOUS_TRANSACTION_REPORT
+  CONSUMER_COMPLAINT_REPORT
+  SETTLEMENT_REPORT
+  RULE_BREACH_REPORT
+  AML_MONITORING_REPORT
+  AGENT_FRAUD_REPORT
+  MERCHANT_FRAUD_REPORT
+  SYSTEM_OUTAGE_REPORT
+  INCIDENT_REPORT
+  REGULATORY_RETURN
+}
+
+enum ComplianceReportStatus {
+  DRAFT
+  GENERATED
+  SUBMITTED
+  UNDER_REVIEW
+  QUERY_RAISED
+  RESUBMITTED
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum MlModelStatus {
+  TRAINED
+  EVALUATED
+  DEPLOYED
+  ARCHIVED
+  ROLLED_BACK
+  FAILED
+}
+
+enum CaseNoteType {
+  INTERNAL
+  CUSTOMER_VISIBLE
+  REGULATOR_VISIBLE
+  SYSTEM
+}
+
+enum CommunicationChannel {
+  EMAIL
+  SMS
+  PHONE
+  WHATSAPP_OR_CHAT
+  LETTER
+  PORTAL
+  INTERNAL
+}
+
+enum CommunicationDirection {
+  INBOUND
+  OUTBOUND
+  INTERNAL
+}

@@ -1,0 +1,15 @@
+node_modules
+.git
+.next
+dist
+coverage
+__pycache__
+.pytest_cache
+.venv
+*.pyc
+apps/ml-service/.pytest_cache
+apps/ml-service/**/__pycache__
+apps/ml-service/model_registry/*.json
+apps/ml-service/model_registry/*.joblib
+prisma/seed-output
+uploads

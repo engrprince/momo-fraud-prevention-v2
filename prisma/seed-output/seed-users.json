@@ -1,0 +1,88 @@
+[
+  {
+    "id": "user_super",
+    "email": "super.admin@example.test",
+    "firstName": "Super",
+    "lastName": "Admin",
+    "role": "SUPER_ADMIN",
+    "status": "ACTIVE",
+    "createdAt": "2026-06-30T12:07:34.612Z",
+    "updatedAt": "2026-06-30T12:07:34.612Z"
+  },
+  {
+    "id": "user_reg_admin",
+    "institutionId": "inst_regulator",
+    "email": "reg.admin@example.test",
+    "firstName": "Regulator",
+    "lastName": "Admin",
+    "role": "REGULATOR_ADMIN",
+    "status": "ACTIVE",
+    "createdAt": "2026-06-30T12:07:34.729Z",
+    "updatedAt": "2026-06-30T12:07:34.729Z"
+  },
+  {
+    "id": "user_rule",
+    "institutionId": "inst_regulator",
+    "email": "rule.manager@example.test",
+    "firstName": "Rule",
+    "lastName": "Manager",
+    "role": "REGULATOR_RULE_MANAGER",
+    "status": "ACTIVE",
+    "createdAt": "2026-06-30T12:07:34.855Z",
+    "updatedAt": "2026-06-30T12:07:34.855Z"
+  },
+  {
+    "id": "user_compliance",
+    "institutionId": "inst_bank",
+    "email": "compliance@example.test",
+    "firstName": "Compliance",
+    "lastName": "Manager",
+    "role": "FSP_COMPLIANCE_MANAGER",
+    "status": "ACTIVE",
+    "createdAt": "2026-06-30T12:07:34.983Z",
+    "updatedAt": "2026-06-30T12:07:34.983Z"
+  },
+  {
+    "id": "user_fraud",
+    "institutionId": "inst_bank",
+    "email": "fraud.analyst@example.test",
+    "firstName": "Fraud",
+    "lastName": "Analyst",
+    "role": "FSP_FRAUD_ANALYST",
+    "status": "ACTIVE",
+    "createdAt": "2026-06-30T12:07:35.115Z",
+    "updatedAt": "2026-06-30T12:07:35.115Z"
+  },
+  {
+    "id": "user_settlement",
+    "institutionId": "inst_bank",
+    "email": "settlement@example.test",
+    "firstName": "Settlement",
+    "lastName": "Officer",
+    "role": "FSP_SETTLEMENT_OFFICER",
+    "status": "ACTIVE",
+    "createdAt": "2026-06-30T12:07:35.242Z",
+    "updatedAt": "2026-06-30T12:07:35.242Z"
+  },
+  {
+    "id": "user_reporting",
+    "institutionId": "inst_bank",
+    "email": "reporting@example.test",
+    "firstName": "Reporting",
+    "lastName": "Officer",
+    "role": "FSP_REPORTING_OFFICER",
+    "status": "ACTIVE",
+    "createdAt": "2026-06-30T12:07:35.381Z",
+    "updatedAt": "2026-06-30T12:07:35.381Z"
+  },
+  {
+    "id": "user_ml",
+    "email": "ml.engineer@example.test",
+    "firstName": "ML",
+    "lastName": "Engineer",
+    "role": "ML_ENGINEER",
+    "status": "ACTIVE",
+    "createdAt": "2026-06-30T12:07:35.506Z",
+    "updatedAt": "2026-06-30T12:07:35.506Z"
+  }
+]

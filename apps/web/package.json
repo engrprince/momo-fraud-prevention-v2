@@ -1,0 +1,21 @@
+{
+  "name": "@mmfp/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "start": "next start -p 3000",
+    "lint": "node ../../scripts/audits/lint.mjs",
+    "test": "node --test ../../tests/e2e/*.test.mjs",
+    "build": "node ../../scripts/audits/build.mjs"
+  },
+  "dependencies": {
+    "next": "^16.2.9",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,83 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: mmfp-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: mm_fraud_platform
+      MYSQL_USER: mmfp
+      MYSQL_PASSWORD: mmfp_password
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ppassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: mmfp-api
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ml-service:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://mmfp:mmfp_password@mysql:3306/mm_fraud_platform
+      API_PORT: 4000
+      ML_SERVICE_URL: http://ml-service:8000
+      JWT_ACCESS_SECRET: docker_replace_me_access_secret_32_chars
+      JWT_REFRESH_SECRET: docker_replace_me_refresh_secret_32_chars
+      HASH_SECRET: docker_replace_me_hash_secret_32_chars
+      ALLOWED_ORIGINS: http://localhost:3000
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: mmfp-web
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+      PORT: 3000
+    ports:
+      - "3000:3000"
+
+  ml-service:
+    build:
+      context: apps/ml-service
+      dockerfile: Dockerfile
+    container_name: mmfp-ml-service
+    environment:
+      ML_SERVICE_PORT: 8000
+      MODEL_REGISTRY_DIR: /app/model_registry
+    ports:
+      - "8000:8000"
+    volumes:
+      - ml-models:/app/model_registry
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql-data:
+  ml-models:
